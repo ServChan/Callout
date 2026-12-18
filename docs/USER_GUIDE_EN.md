@@ -1,6 +1,6 @@
 # Callout — User Guide
 
-Mod version: 1.1.2 · Minecraft 26.3 · Fabric · client-only
+Mod version: 1.1.3-rc.1 · Minecraft 26.3 · Fabric · client-only
 
 [Русская версия](USER_GUIDE_RU.md)
 
@@ -33,7 +33,7 @@ The long chat history and chat restore after rejoining used to be part of Callou
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) `0.19.3` or newer for Minecraft 26.3.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3 into the `mods` folder.
-3. Put `callout-1.1.2.jar` into `mods` (see [Building](#building-from-source)).
+3. Put `callout-1.1.3-rc.1-mc26.3-fabric.jar` into `mods` (see [Building](#building-from-source)).
 4. Recommended: [Mod Menu](https://modrinth.com/mod/modmenu); the settings open only through it.
 
 Java 25 is required.
@@ -65,7 +65,7 @@ The Add button creates a new trigger. Each has:
 | Volume | 0 to 4 |
 | Pitch | 0.5 to 2 |
 
-Remove deletes a trigger. Only a few triggers fit on screen; the rest go on further pages.
+Remove deletes a trigger. The Triggers tab shows one rule at a time; use the arrows to switch rules.
 
 Regular expression examples:
 
@@ -93,7 +93,7 @@ Opens with `'` (apostrophe; change it in **Options → Controls → Callout**).
 - **Sorting**: newest or oldest first.
 - **Click a name** to open chat with `/msg <name> ` (the template can be changed in the settings file).
 - **Click a line** to copy its text to the clipboard.
-- Previous, Next and the mouse wheel turn pages.
+- Previous and Next turn pages. Scrolling over a long entry moves within the conversation before turning the page.
 - Clear deletes the history after a second confirmation ("Confirm?").
 
 ## Settings
@@ -148,4 +148,4 @@ cd Callout
 .\gradlew.bat build
 ```
 
-On Linux and macOS use `./gradlew`. The jar is `build/libs/callout-1.1.2.jar`.
+On Linux and macOS use `./gradlew`. The jar is `build/libs/callout-1.1.3-rc.1-mc26.3-fabric.jar`.

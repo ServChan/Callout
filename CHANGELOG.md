@@ -4,6 +4,13 @@
 
 ## Русский
 
+### 1.1.3-rc.1 · кандидат для Fabric 26.3
+
+- Настройки разделены на оповещения, историю и триггеры. На узком экране редактируется один триггер без горизонтальной прокрутки.
+- В журнале совпадение выделено среди соседних реплик; длинный контекст можно прокрутить внутри записи.
+- «Отмена» возвращает в предыдущее меню без сохранения. Неверное регулярное выражение блокирует сохранение.
+- Идентификаторы и файлы настроек не менялись. Старые теги и JAR остаются на месте.
+
 ### 1.1.2 (2026-10-19)
 
 - **Кнопки поверх списков**: клик по кнопке нажимает её, а не выделяет строку списка под ней.
@@ -42,6 +49,13 @@
 - Первая версия.
 
 ## English
+
+### 1.1.3-rc.1 · candidate for Fabric 26.3
+
+- Settings are grouped into Alerts, History, and Triggers. On a narrow screen, edit one rule at a time without horizontal scrolling.
+- The history highlights the match among surrounding messages. Scroll inside a long entry to read the rest of the conversation.
+- Cancel returns to the previous screen without saving. An invalid regular expression cannot be saved.
+- Identifiers and configuration files are unchanged. Existing tags and JARs are untouched.
 
 ### 1.1.2 (2026-10-19)
 

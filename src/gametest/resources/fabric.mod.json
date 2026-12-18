@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "callout_ui_test",
+  "version": "1.0.0",
+  "name": "Callout UI tests",
+  "environment": "client",
+  "license": "MIT",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "org.lts.callout.qa.ScreenTest"
+    ]
+  },
+  "depends": {
+    "callout": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

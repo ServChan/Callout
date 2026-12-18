@@ -60,5 +60,10 @@
   "callout.history.scope_unknown": "Неизвестно",
   "callout.history.sort.newest": "Новые ↑",
   "callout.history.sort.oldest": "Старые ↓",
-  "callout.history.copied": "Скопировано!"
+  "callout.history.copied": "Скопировано!",
+  "callout.tab.alerts": "Оповещения",
+  "callout.tab.triggers": "Триггеры",
+  "callout.history.no_matches": "Измени запрос или выбери другой мир.",
+  "callout.triggers.previous": "Предыдущий триггер",
+  "callout.triggers.next": "Следующий триггер"
 }

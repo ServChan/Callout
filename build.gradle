@@ -67,6 +67,11 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
+tasks.named('jar', Jar) {
+    archiveFileName = [project.archives_base_name, project.version, "mc" + project.minecraft_version, "fabric.jar"].join('-')
+    exclude 'icon.png'
+}
+
 jar {
     from("LICENSE") {
         rename { "${it}_${licenseArchiveName}" }

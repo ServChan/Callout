@@ -5,6 +5,7 @@ import org.lts.callout.MinecraftScreenAccess;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -17,27 +18,22 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 public class CalloutConfigScreen extends Screen {
-    private static final int BG_CONTAINER = 0xF00D141F;
-    private static final int BG_HEADER = 0xFF182638;
-    private static final int BORDER_PRIMARY = 0xFF2E435E;
-    private static final int STATUS_ON = 0xFF55FF55;
-    private static final int STATUS_OFF = 0xFFFF5555;
-    private static final int ACCENT_CYAN = 0xFF00E5FF;
-
+    private static final int INK = 0xFF111114;
+    private static final int PAPER = 0xFFF1F1EF;
+    private static final int MUTED = 0xFFBABAB8;
+    private static final int STATUS_ON = 0xFF8FD7A8;
+    private static final int STATUS_OFF = 0xFFB9B9B7;
     private static final int FIELD_HEIGHT = 20;
-    private static final int GAP = 6;
-    private static final int TRIGGERS_PER_PAGE = 6;
-
-    private static final int DESIGN_WIDTH = 700;
-
+    private final List<Caption> captions = new ArrayList<>();
+    private record Caption(int x, int y, String key) {}
+    private int section;
+    private int left, area;
     private final Screen parent;
     private final CalloutConfig config;
     private final List<TriggerRow> triggerRows = new ArrayList<>();
     private int triggerPage;
     private String validationError = "";
 
-    private double layoutScale = 1.0;
-    private int originX;
 
     private Button enabledButton;
     private Button caseButton;
@@ -60,163 +56,134 @@ public class CalloutConfigScreen extends Screen {
         this.config = CalloutConfig.currentCopy();
     }
 
-    private CalloutConfigScreen(Screen parent, CalloutConfig config, int triggerPage) {
+    private CalloutConfigScreen(Screen parent, CalloutConfig config, int triggerPage, int section) {
         super(Component.translatable("callout.screen.title"));
         this.parent = parent;
         this.config = config;
         this.triggerPage = Math.max(0, triggerPage);
+        this.section = section;
     }
 
     @Override
     protected void init() {
-        int contentWidth = Math.min(DESIGN_WIDTH, this.width - 20);
-        this.layoutScale = Math.min(1.0, contentWidth / (double) DESIGN_WIDTH);
-        this.originX = (this.width - contentWidth) / 2;
-        int y = 34;
-
-        this.enabledButton = addRenderableWidget(toggleButton(gx(0), y, gw(220), enabledLabel(), button -> {
-            config.enabled = !config.enabled;
-            button.setMessage(enabledLabel());
-        }));
-        this.caseButton = addRenderableWidget(toggleButton(gx(230), y, gw(220), caseLabel(), button -> {
-            config.caseSensitive = !config.caseSensitive;
-            button.setMessage(caseLabel());
-            validateAllInputs();
-        }));
-        this.ownButton = addRenderableWidget(toggleButton(gx(460), y, gw(240), ownLabel(), button -> {
-            config.pingOwnMessages = !config.pingOwnMessages;
-            button.setMessage(ownLabel());
-        }));
-
-        y = 64;
-        maxPings = addField(gx(0), y, gw(90), Integer.toString(config.maxPingHistory), "callout.hint.max_pings");
-        contextBefore = addField(gx(100), y, gw(80), Integer.toString(config.contextBefore), "callout.hint.context_before");
-        contextAfter = addField(gx(190), y, gw(80), Integer.toString(config.contextAfter), "callout.hint.context_after");
-        maxPings.setResponder(text -> validateAllInputs());
-        contextBefore.setResponder(text -> validateAllInputs());
-        contextAfter.setResponder(text -> validateAllInputs());
-        persistButton = addRenderableWidget(toggleButton(gx(282), y, gw(190), persistLabel(), button -> {
-            config.persistHistory = !config.persistHistory;
-            button.setMessage(persistLabel());
-        }));
-        clearScopeButton = addRenderableWidget(toggleButton(gx(482), y, gw(218), clearScopeLabel(), button -> {
-            config.clearHistoryOnScopeChange = !config.clearHistoryOnScopeChange;
-            button.setMessage(clearScopeLabel());
-        }));
-
-        y = 118;
-        nicknameWord = addField(gx(0), y, gw(130), config.nickname.word, "callout.hint.nickname_word");
-        addRenderableWidget(regexButton(gx(136), y, gw(64), config.nickname));
-        nicknameSound = addField(gx(206), y, gw(214), config.nickname.sound, "callout.hint.sound");
-        nicknameVolume = addField(gx(430), y, gw(80), Float.toString(config.nickname.volume), "callout.hint.volume");
-        nicknamePitch = addField(gx(520), y, gw(80), Float.toString(config.nickname.pitch), "callout.hint.pitch");
-        nicknameWord.setResponder(text -> validateAllInputs());
-        nicknameVolume.setResponder(text -> validateAllInputs());
-        nicknamePitch.setResponder(text -> validateAllInputs());
-
+        if (saveButton != null) collectCurrentValues();
+        captions.clear();
         triggerRows.clear();
-        y = 176;
-        int start = triggerPage * TRIGGERS_PER_PAGE;
-        for (int i = 0; i < TRIGGERS_PER_PAGE; i++) {
-            int triggerIndex = start + i;
-            if (triggerIndex >= config.triggers.size()) {
-                break;
-            }
-            CalloutConfig.Trigger trigger = config.triggers.get(triggerIndex);
-            TriggerRow row = new TriggerRow(
-                    triggerIndex,
-                    trigger,
-                    addField(gx(0), y, gw(130), trigger.word, "callout.hint.word"),
-                    addRenderableWidget(regexButton(gx(136), y, gw(64), trigger)),
-                    addField(gx(206), y, gw(214), trigger.sound, "callout.hint.sound"),
-                    addField(gx(430), y, gw(80), Float.toString(trigger.volume), "callout.hint.volume"),
-                    addField(gx(520), y, gw(80), Float.toString(trigger.pitch), "callout.hint.pitch"),
-                    addRenderableWidget(Button.builder(Component.translatable("callout.button.remove"), button -> {
-                        collectCurrentValues();
-                        if (triggerIndex >= 0 && triggerIndex < config.triggers.size()) {
-                            config.triggers.remove(triggerIndex);
-                        }
-                        triggerPage = Math.min(triggerPage, maxTriggerPage());
-                        reopen();
-                    }).bounds(gx(610), y, gw(90), FIELD_HEIGHT).build())
-            );
-            row.word.setResponder(text -> validateAllInputs());
-            row.volume.setResponder(text -> validateAllInputs());
-            row.pitch.setResponder(text -> validateAllInputs());
-            triggerRows.add(row);
-            y += FIELD_HEIGHT + GAP;
+        nicknameWord = nicknameSound = nicknameVolume = nicknamePitch = maxPings = contextBefore = contextAfter = null;
+        area = Math.min(500, this.width - 24);
+        left = (this.width - area) / 2;
+        int third = (area - 8) / 3;
+        String[] tabs = {"callout.tab.alerts", "callout.section.history", "callout.tab.triggers"};
+        for (int i = 0; i < tabs.length; i++) {
+            int index = i;
+            Button tab = button(Component.translatable(tabs[i]), left + i * (third + 4), 29,
+                    i == 2 ? area - 2 * (third + 4) : third, b -> {
+                if (!commitPage()) return;
+                section = index;
+                reopen();
+            });
+            tab.active = section != i;
         }
-
-        int listY = 148;
-        addRenderableWidget(Button.builder(Component.translatable("callout.button.add_trigger"), button -> {
-            if (!validateAllInputs()) return;
-            collectCurrentValues();
-            config.triggers.add(new CalloutConfig.Trigger("", "minecraft:block.note_block.pling", 1.0F, 1.0F));
-            triggerPage = maxTriggerPage();
-            reopen();
-        }).bounds(gx(342), listY, gw(120), FIELD_HEIGHT).build());
-        addRenderableWidget(Button.builder(Component.literal("<"), button -> {
-            if (!validateAllInputs()) return;
-            collectCurrentValues();
-            triggerPage = Math.max(0, triggerPage - 1);
-            reopen();
-        }).bounds(gx(472), listY, gw(36), FIELD_HEIGHT).build()).active = triggerPage > 0;
-        addRenderableWidget(Button.builder(Component.literal(">"), button -> {
-            if (!validateAllInputs()) return;
-            collectCurrentValues();
-            triggerPage = Math.min(maxTriggerPage(), triggerPage + 1);
-            reopen();
-        }).bounds(gx(514), listY, gw(36), FIELD_HEIGHT).build()).active = triggerPage < maxTriggerPage();
-
-        int buttonY = this.height - 30;
-        saveButton = addRenderableWidget(Button.builder(Component.translatable("callout.button.save"), button -> saveAndClose())
-                .bounds(this.width / 2 - 155, buttonY, 150, 20)
-                .build());
-        cancelButton = addRenderableWidget(Button.builder(Component.translatable("callout.button.cancel"), button -> closeScreen())
-                .bounds(this.width / 2 + 5, buttonY, 150, 20)
-                .build());
+        int half = (area - 6) / 2, right = left + half + 6;
+        if (section == 0) {
+            enabledButton = button(enabledLabel(), left, 63, area, b -> {
+                config.enabled = !config.enabled; b.setMessage(enabledLabel());
+            });
+            caseButton = button(caseLabel(), left, 89, area, b -> {
+                config.caseSensitive = !config.caseSensitive; b.setMessage(caseLabel()); validateAllInputs();
+            });
+            ownButton = button(ownLabel(), left, 115, area, b -> {
+                config.pingOwnMessages = !config.pingOwnMessages; b.setMessage(ownLabel());
+            });
+        } else if (section == 1) {
+            maxPings = labeled(left, 69, third, Integer.toString(config.maxPingHistory), "callout.hint.max_pings");
+            contextBefore = labeled(left + third + 4, 69, third, Integer.toString(config.contextBefore), "callout.hint.context_before");
+            contextAfter = labeled(left + 2 * (third + 4), 69, area - 2 * (third + 4), Integer.toString(config.contextAfter), "callout.hint.context_after");
+            persistButton = button(persistLabel(), left, 101, area, b -> {
+                config.persistHistory = !config.persistHistory; b.setMessage(persistLabel());
+            });
+            clearScopeButton = button(clearScopeLabel(), left, 127, area, b -> {
+                config.clearHistoryOnScopeChange = !config.clearHistoryOnScopeChange; b.setMessage(clearScopeLabel());
+            });
+        } else {
+            triggerPage = Math.max(0, Math.min(triggerPage, config.triggers.size()));
+            boolean main = triggerPage == 0;
+            CalloutConfig.Trigger trigger = main ? config.nickname : config.triggers.get(triggerPage - 1);
+            int addWidth = Math.min(82, area / 4);
+            triggerNavigation("<", "callout.triggers.previous", left, !main, -1);
+            triggerNavigation(">", "callout.triggers.next", left + 25, triggerPage < config.triggers.size(), 1);
+            button(Component.translatable("callout.button.add_trigger"), left + area - 2 * addWidth - 4, 54, addWidth, b -> {
+                if (!commitPage()) return;
+                config.triggers.add(new CalloutConfig.Trigger("", "minecraft:block.note_block.pling", 1.0F, 1.0F));
+                triggerPage = config.triggers.size(); reopen();
+            });
+            Button remove = button(Component.translatable("callout.button.remove"), left + area - addWidth, 54, addWidth, b -> {
+                if (triggerPage > 0) { config.triggers.remove(triggerPage - 1); triggerPage--; reopen(); }
+            });
+            remove.active = !main;
+            EditBox word = labeled(left, 91, half, trigger.word, "callout.field.word");
+            Button mode = addRenderableWidget(regexButton(right, 91, half, trigger));
+            captions.add(new Caption(right, 80, "callout.field.match_mode"));
+            EditBox sound = labeled(left, 124, area, trigger.sound, "callout.field.sound");
+            EditBox vol = labeled(left, 157, half, Float.toString(trigger.volume), "callout.field.volume");
+            EditBox pitch = labeled(right, 157, half, Float.toString(trigger.pitch), "callout.field.pitch");
+            if (main) { nicknameWord = word; nicknameSound = sound; nicknameVolume = vol; nicknamePitch = pitch; }
+            else triggerRows.add(new TriggerRow(triggerPage - 1, trigger, word, mode, sound, vol, pitch, remove));
+        }
+        int y = height - 25;
+        cancelButton = button(Component.translatable("callout.button.cancel"), left, y, half, b -> closeScreen());
+        saveButton = button(Component.translatable("callout.button.save"), right, y, area - half - 6, b -> saveAndClose());
         validateAllInputs();
+    }
+
+    private EditBox labeled(int x, int y, int width, String value, String key) {
+        captions.add(new Caption(x, y - 11, key));
+        EditBox field = addField(x, y, width, value, key);
+        field.setResponder(text -> validateAllInputs());
+        return field;
+    }
+
+    private Button button(Component label, int x, int y, int width, Button.OnPress action) {
+        return addRenderableWidget(toggleButton(x, y, width, label, action));
+    }
+
+    private boolean commitPage() {
+        if (!validateAllInputs()) return false;
+        collectCurrentValues();
+        return true;
+    }
+
+    private void triggerNavigation(String glyph, String label, int x, boolean available, int offset) {
+        Component name = Component.translatable(label);
+        Button control = Button.builder(Component.literal(glyph), b -> navigate(offset))
+                .bounds(x, 54, 22, FIELD_HEIGHT)
+                .createNarration(fallback -> Component.translatable("gui.narrate.button", name))
+                .tooltip(Tooltip.create(name))
+                .build();
+        control.active = available;
+        addRenderableWidget(control);
+    }
+
+    private void navigate(int offset) {
+        if (commitPage()) { triggerPage += offset; reopen(); }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
-        graphics.fill(0, 0, this.width, this.height, BG_CONTAINER);
-
-        graphics.fill(0, 0, this.width, 28, BG_HEADER);
-        graphics.fill(0, 27, this.width, 28, BORDER_PRIMARY);
-        int titleX = (this.width - this.font.width(this.title)) / 2;
-        graphics.text(this.font, this.title, titleX, 9, 0xFFFFFFFF, true);
-
-        int left = gx(0);
-
-        graphics.text(this.font, Component.translatable("callout.section.history"), left, 52, ACCENT_CYAN);
-        graphics.text(this.font, Component.translatable("callout.section.main_trigger"), left, 96, ACCENT_CYAN);
-        drawColumnHeaders(graphics, 108);
-
-        graphics.text(this.font, Component.translatable("callout.section.additional_triggers"), left, 152, ACCENT_CYAN);
-        graphics.text(this.font, Component.translatable("callout.triggers.page", triggerPage + 1, maxTriggerPage() + 1), gx(556), 154, 0xFFD8DEE9);
-        drawColumnHeaders(graphics, 164);
-        if (!validationError.isBlank()) {
-            graphics.centeredText(this.font, Component.literal(validationError), this.width / 2, this.height - 45, 0xFFFF5555);
+        graphics.fill(0, 0, width, height, INK);
+        graphics.text(font, this.title, left, 11, PAPER);
+        int third = (area - 8) / 3;
+        int tabX = left + section * (third + 4);
+        graphics.fill(tabX, 50, section == 2 ? left + area : tabX + third, 52, PAPER);
+        for (Caption c : captions) graphics.text(font, Component.translatable(c.key()), c.x(), c.y(), MUTED);
+        if (section == 2) {
+            String title = (triggerPage == 0 ? Component.translatable("callout.section.main_trigger")
+                    : Component.literal("#" + triggerPage + " / " + config.triggers.size())).getString();
+            graphics.text(font, font.plainSubstrByWidth(title, area - 56 - 2 * Math.min(82, area / 4)), left + 52, 60, PAPER);
         }
-
+        if (!validationError.isBlank())
+            graphics.text(font, font.plainSubstrByWidth(validationError, area), left, height - 39, 0xFFFFA197);
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
-    }
-
-    private void drawColumnHeaders(GuiGraphicsExtractor graphics, int y) {
-        graphics.text(this.font, Component.translatable("callout.field.word"), gx(0), y, 0xFFD8DEE9);
-        graphics.text(this.font, Component.translatable("callout.field.match_mode"), gx(136), y, 0xFFD8DEE9);
-        graphics.text(this.font, Component.translatable("callout.field.sound"), gx(206), y, 0xFFD8DEE9);
-        graphics.text(this.font, Component.translatable("callout.field.volume"), gx(430), y, 0xFFD8DEE9);
-        graphics.text(this.font, Component.translatable("callout.field.pitch"), gx(520), y, 0xFFD8DEE9);
-    }
-
-    private int gx(int offset) {
-        return originX + (int) Math.round(offset * layoutScale);
-    }
-
-    private int gw(int width) {
-        return Math.max(14, (int) Math.round(width * layoutScale));
     }
 
     @Override
@@ -297,6 +264,15 @@ public class CalloutConfigScreen extends Screen {
             return;
         }
         collectCurrentValues();
+        for (int i = 0; i <= config.triggers.size(); i++) {
+            CalloutConfig.Trigger rule = i == 0 ? config.nickname : config.triggers.get(i - 1);
+            if (rule.regex && rule.word != null && !rule.word.isBlank() && !isValidRegex(rule.word)) {
+                section = 2;
+                triggerPage = i;
+                reopen();
+                return;
+            }
+        }
         config.triggers.removeIf(trigger -> trigger.word == null || trigger.word.isBlank());
 
         if (CalloutConfig.save(config)) {
@@ -307,13 +283,17 @@ public class CalloutConfigScreen extends Screen {
     }
 
     private void collectCurrentValues() {
-        config.nickname.word = nicknameWord.getValue();
-        config.nickname.sound = nicknameSound.getValue();
-        config.nickname.volume = parseFloat(nicknameVolume.getValue(), 1.0F);
-        config.nickname.pitch = parseFloat(nicknamePitch.getValue(), 1.0F);
-        config.maxPingHistory = parseInt(maxPings.getValue(), config.maxPingHistory);
-        config.contextBefore = parseInt(contextBefore.getValue(), config.contextBefore);
-        config.contextAfter = parseInt(contextAfter.getValue(), config.contextAfter);
+        if (nicknameWord != null) {
+            config.nickname.word = nicknameWord.getValue();
+            config.nickname.sound = nicknameSound.getValue();
+            config.nickname.volume = parseFloat(nicknameVolume.getValue(), 1.0F);
+            config.nickname.pitch = parseFloat(nicknamePitch.getValue(), 1.0F);
+        }
+        if (maxPings != null) {
+            config.maxPingHistory = parseInt(maxPings.getValue(), config.maxPingHistory);
+            config.contextBefore = parseInt(contextBefore.getValue(), config.contextBefore);
+            config.contextAfter = parseInt(contextAfter.getValue(), config.contextAfter);
+        }
 
         for (TriggerRow row : triggerRows) {
             if (row.index >= 0 && row.index < config.triggers.size()) {
@@ -329,18 +309,15 @@ public class CalloutConfigScreen extends Screen {
 
     private void reopen() {
         if (this.minecraft != null) {
-            this.minecraft.setScreenAndShow(new CalloutConfigScreen(parent, config, triggerPage));
+            this.minecraft.setScreenAndShow(new CalloutConfigScreen(parent, config, triggerPage, section));
         }
     }
 
     private void closeScreen() {
         if (this.minecraft != null) {
-            MinecraftScreenAccess.closeScreen(this.minecraft);
+            if (parent != null) this.minecraft.setScreenAndShow(parent);
+            else MinecraftScreenAccess.closeScreen(this.minecraft);
         }
-    }
-
-    private int maxTriggerPage() {
-        return Math.max(0, (Math.max(1, config.triggers.size()) - 1) / TRIGGERS_PER_PAGE);
     }
 
     private boolean validateAllRegex() {
@@ -354,15 +331,6 @@ public class CalloutConfigScreen extends Screen {
         boolean valid = validateRegex(config.nickname, nicknameWord);
         for (TriggerRow row : triggerRows) {
             valid &= validateRegex(row.trigger, row.word);
-        }
-        if (valid) {
-            for (CalloutConfig.Trigger trigger : config.triggers) {
-                if (trigger.regex && trigger.word != null && !trigger.word.isBlank() && !isValidRegex(trigger.word)) {
-                    validationError = Component.translatable("callout.error.invalid_regex", trigger.word).getString();
-                    valid = false;
-                    break;
-                }
-            }
         }
         return valid;
     }

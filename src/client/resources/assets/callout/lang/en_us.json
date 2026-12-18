@@ -60,5 +60,10 @@
   "callout.history.scope_unknown": "Unknown",
   "callout.history.sort.newest": "Newest ↑",
   "callout.history.sort.oldest": "Oldest ↓",
-  "callout.history.copied": "Copied!"
+  "callout.history.copied": "Copied!",
+  "callout.tab.alerts": "Alerts",
+  "callout.tab.triggers": "Triggers",
+  "callout.history.no_matches": "Try a different search or world.",
+  "callout.triggers.previous": "Previous trigger",
+  "callout.triggers.next": "Next trigger"
 }
