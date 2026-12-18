@@ -60,10 +60,5 @@
   "callout.history.scope_unknown": "Unknown",
   "callout.history.sort.newest": "Newest ↑",
   "callout.history.sort.oldest": "Oldest ↓",
-  "callout.history.copied": "Copied!",
-  "callout.tab.alerts": "Avisos",
-  "callout.tab.triggers": "Disparadores",
-  "callout.history.no_matches": "Prueba otra búsqueda u otro mundo.",
-  "callout.triggers.previous": "Disparador anterior",
-  "callout.triggers.next": "Siguiente disparador"
+  "callout.history.copied": "Copied!"
 }
