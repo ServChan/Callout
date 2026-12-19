@@ -12,6 +12,22 @@ Client-side Fabric mod that watches chat for text/regex triggers, plays configur
 
 **Руководство / User guide:** [Русский](docs/USER_GUIDE_RU.md) · [English](docs/USER_GUIDE_EN.md)
 
+<!-- lts-field-kit-art:start -->
+
+## Как это работает
+
+Иллюстрации принципа работы, не скриншоты игры.
+
+![Одна фраза выделена в переписке и связана со звуковым сигналом.](docs/media/lts-field-kit/01.png)
+
+*Задайте фразу «встреча у моста». Когда её напишут в чате, прозвучит выбранный сигнал.*
+
+![Переписка до и после найденной фразы на временной шкале.](docs/media/lts-field-kit/02.png)
+
+*Откройте упоминание в истории. Рядом с ним видны сообщения до и после.*
+
+<!-- lts-field-kit-art:end -->
+
 ## Русский
 
 ### Что это
